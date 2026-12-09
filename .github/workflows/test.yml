@@ -15,12 +15,7 @@ jobs:
       - name: Tests
         shell: bash
         run: BASH_BIN=$([ "$RUNNER_OS" = macOS ] && echo /bin/bash || echo bash) bash tests/test.sh
-      - name: install.ps1 (Windows PowerShell 5.1)
+      - name: Tests PowerShell 5.1, sans Git Bash ni jq
         if: runner.os == 'Windows'
         shell: powershell
-        run: |
-          $env:CLAUDE_CONFIG_DIR = "$env:RUNNER_TEMP\claude"
-          ./install.ps1
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          if (-not (Test-Path "$env:CLAUDE_CONFIG_DIR\statusline.sh")) { exit 1 }
-          ./install.ps1 -Uninstall
+        run: ./tests/test.ps1

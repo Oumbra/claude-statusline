@@ -1,6 +1,6 @@
 #!/bin/bash
-# Installe la status line de Claude Code (Linux, macOS, Git Bash sous Windows).
-# Sous Windows, install.ps1 trouve Git Bash et appelle ce script.
+# Installe la status line de Claude Code sous Linux et macOS.
+# Sous Windows, préférer install.ps1 : il ne demande ni Git Bash ni jq.
 #
 #   ./install.sh [options]
 #     --with-claude-instructions  demande aussi à Claude de déclarer ses traitements longs
@@ -91,6 +91,7 @@ do_install() {
   if [ ! -d "$BACKUP" ]; then
     mkdir -p "$BACKUP"
     if [ -f "$CFG/statusline.sh" ]; then cp -p "$CFG/statusline.sh" "$BACKUP/statusline.sh"; fi
+    if [ -f "$CFG/progress/bin/progress" ]; then cp -p "$CFG/progress/bin/progress" "$BACKUP/progress"; fi
     if [ -s "$SETTINGS" ]; then
       cp -p "$SETTINGS" "$BACKUP/settings.json"
       jq '.statusLine' "$SETTINGS" > "$BACKUP/statusLine.json"
@@ -128,7 +129,7 @@ do_install() {
 
 do_uninstall() {
   check_settings
-  if [ -s "$SETTINGS" ] && jq -e '.statusLine.command // "" | test("/statusline\\.sh\"$")' "$SETTINGS" >/dev/null; then
+  if [ -s "$SETTINGS" ] && jq -e '.statusLine.command // "" | test("/statusline\\.(sh|ps1)\"$")' "$SETTINGS" >/dev/null; then
     if [ -s "$BACKUP/statusLine.json" ]; then
       write_settings --argjson previous "$(cat "$BACKUP/statusLine.json")" \
         'if $previous == null then del(.statusLine) else .statusLine = $previous end'
@@ -139,6 +140,7 @@ do_uninstall() {
 
   rm -f "$CFG/statusline.sh" "$CFG/progress/bin/progress"
   if [ -f "$BACKUP/statusline.sh" ]; then cp -p "$BACKUP/statusline.sh" "$CFG/statusline.sh"; fi
+  if [ -f "$BACKUP/progress" ]; then cp -p "$BACKUP/progress" "$CFG/progress/bin/progress"; fi
   rm -f "$CFG/progress/jobs/"*.job "$CFG/progress/jobs/"*.hist
   rmdir "$CFG/progress/bin" "$CFG/progress/jobs" "$CFG/progress" 2>/dev/null || true
 
@@ -150,7 +152,7 @@ do_uninstall() {
     if [ -f "$BACKUP/PROGRESS.md" ]; then cp -p "$BACKUP/PROGRESS.md" "$CFG/PROGRESS.md"; fi
   fi
 
-  rm -f "$BACKUP/statusline.sh" "$BACKUP/statusLine.json" "$BACKUP/settings.json" "$BACKUP/PROGRESS.md"
+  rm -f "$BACKUP/statusline.sh" "$BACKUP/statusLine.json" "$BACKUP/settings.json" "$BACKUP/progress" "$BACKUP/PROGRESS.md"
   rmdir "$BACKUP" 2>/dev/null || true
   say "Status line désinstallée de $CFG"
 }

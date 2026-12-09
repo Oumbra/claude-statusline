@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="76" viewBox="0 0 960 76" role="img" aria-label="Status line preview: git branch in magenta, model in cyan, percentages in green, yellow or red, Caveman badge in orange, green progress bar">
+  <rect width="960" height="76" rx="8" fill="#161616"/>
+  <g font-family="ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="14" fill="#d4d4d4" xml:space="preserve">
+    <text x="16" y="31"><tspan fill="#c678dd">main</tspan> · <tspan fill="#4fd6e0" font-weight="bold">Opus (high)</tspan> · Context: <tspan fill="#4ec96b">12%</tspan> · Session: <tspan fill="#e0c040">75%</tspan> - <tspan fill="#4b4b47" font-style="italic">2 h 13 min</tspan> · Week: <tspan fill="#4ec96b">3%</tspan> · Fable: <tspan fill="#f2554d" font-weight="bold">95%</tspan> · <tspan fill="#d78700">Caveman: Full</tspan></text>
+    <text x="16" y="55">Build images <tspan fill="#4ec96b">█████████░░░░░░░░░░░</tspan> 42/89 <tspan font-weight="bold">47%</tspan> <tspan fill="#4b4b47" font-style="italic">restant: 12 min</tspan></text>
+  </g>
+</svg>

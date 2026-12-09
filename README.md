@@ -1,46 +1,47 @@
 # claude-statusline
 
-Status line pour [Claude Code](https://claude.com/claude-code), sous Windows, Linux et macOS.
+A status line for [Claude Code](https://claude.com/claude-code) on Windows, Linux and macOS.
 
-```text
-main · Opus (high) · Context: 12% · Session: 75% - 2 h 13 min · Week: 3% · Fable: 95% · Caveman: Full
-Build images ████████░░░░░░░░░░░░ 42/89 47% restant: 12 min
-```
+![Status line preview](assets/preview.svg)
 
-| Élément | Contenu |
+| Item | Content |
 | --- | --- |
-| `main` | branche git du dossier courant |
-| `Opus (high)` | modèle et niveau d'effort |
-| `Context` | part de la fenêtre de contexte utilisée |
-| `Session` | quota des 5 heures, et durée avant sa remise à zéro |
-| `Week` | quota des 7 jours |
-| `Fable` | quota hebdomadaire propre au modèle Fable, affiché seulement au-dessus de 0 % |
-| `Caveman` | mode du plugin Caveman |
-| ligne suivante | une barre par traitement de fond déclaré avec `progress` |
+| `main` | git branch of the current folder |
+| `Opus (high)` | model and effort level |
+| `Context` | share of the context window in use |
+| `Session` | 5-hour quota, and time left before it resets |
+| `Week` | 7-day quota |
+| `Fable` | weekly quota specific to the Fable model, shown only from 1% |
+| `Caveman` | mode of the Caveman plugin |
+| next line | one bar per background job declared with `progress` |
 
-Les pourcentages sont verts, jaunes à partir de 70 %, rouges à partir de 90 %. Un élément sans donnée n'est pas affiché : sans le plugin Caveman, par exemple, son badge n'apparaît pas.
+Percentages are green, then yellow from 70% and red from 90%. Exact shades depend on your terminal theme. Items without data are hidden: without the Caveman plugin, for example, its badge does not appear.
 
-## Prérequis
+The progress bar texts and the script messages are in French (`restant` means "remaining").
+
+## Requirements
 
 | | Windows | Linux | macOS |
 | --- | --- | --- | --- |
-| [Claude Code](https://claude.com/claude-code) | requis | requis | requis |
-| `bash` | [Git pour Windows](https://git-scm.com/download/win) : `winget install --id Git.Git` | déjà présent en général | déjà présent (3.2 suffit) |
-| [`jq`](https://jqlang.org/) | `winget install jqlang.jq` | `sudo apt install jq`, `sudo dnf install jq`… | `brew install jq` |
-| `curl` (quota Fable seulement) | fourni avec Git | déjà présent en général | déjà présent |
+| [Claude Code](https://claude.com/claude-code) | required | required | required |
+| Shell | Windows PowerShell 5.1, built into Windows 10 and 11 | `bash`, usually preinstalled | `bash`, preinstalled (3.2 is enough) |
+| [`jq`](https://jqlang.org/) | not needed | `sudo apt install jq`, `sudo dnf install jq`… | `brew install jq` |
+| `curl` (Fable quota only) | not needed | usually preinstalled | preinstalled |
 
-Si `jq` est absent, l'installeur propose de l'installer avec le gestionnaire de paquets de votre système.
+On Linux and macOS, the installer offers to install `jq` with your package manager if it is missing.
 
 ## Installation
 
-Récupérez le projet, sur tous les systèmes :
+Get the project with git:
 
 ```bash
 git clone https://github.com/Oumbra/claude-statusline.git
 cd claude-statusline
 ```
 
-**Linux et macOS**
+Without git, [download the ZIP](https://github.com/Oumbra/claude-statusline/archive/refs/heads/main.zip), extract it and open a terminal in the extracted folder.
+
+**Linux and macOS**
 
 ```bash
 ./install.sh
@@ -52,42 +53,49 @@ cd claude-statusline
 powershell -ExecutionPolicy Bypass -File install.ps1
 ```
 
-Sous WSL, suivez la procédure Linux : elle installe la status line pour le Claude Code de WSL, pas pour celui de Windows.
+Under WSL, follow the Linux steps: they install the status line for Claude Code in WSL, not for Claude Code on Windows.
 
-| `install.sh` | `install.ps1` | Effet |
+| `install.sh` | `install.ps1` | Effect |
 | --- | --- | --- |
-| `--with-claude-instructions` | `-WithClaudeInstructions` | Claude déclare lui-même ses traitements longs (voir [Barres de progression](#barres-de-progression)) |
-| `--yes` | `-Yes` | installe `jq` sans demander |
-| `--uninstall` | `-Uninstall` | désinstalle (voir [Désinstallation](#désinstallation)) |
+| `--with-claude-instructions` | `-WithClaudeInstructions` | Claude declares its own long-running jobs (see [Progress bars](#progress-bars)) |
+| `--yes` | – | installs `jq` without asking |
+| `--uninstall` | `-Uninstall` | uninstalls (see [Uninstalling](#uninstalling)) |
 
-L'installeur copie les fichiers dans `~/.claude` (ou `$CLAUDE_CONFIG_DIR`) et ne modifie que la clé `statusLine` de `settings.json`. La configuration précédente est sauvegardée dans `~/.claude/claude-statusline-backup`.
+The installer copies its files to `~/.claude` (or `$CLAUDE_CONFIG_DIR`) and changes only the `statusLine` key in `settings.json`. Your previous configuration is saved in `~/.claude/claude-statusline-backup`.
 
-## Utilisation
+## Usage
 
-Il n'y a rien à lancer : la status line s'affiche en bas de Claude Code et se met à jour toutes les 2 secondes. Si elle n'apparaît pas, relancez Claude Code.
+There is nothing to run: the status line appears at the bottom of Claude Code and refreshes every 2 seconds. If it does not appear, restart Claude Code.
 
-Pour la mettre à jour, lancez `git pull` dans le dossier du projet, puis relancez l'installeur.
+To update it, run `git pull` in the project folder (or download the ZIP again), then run the installer again.
 
-## Barres de progression
+## Progress bars
 
-La commande `progress` déclare un traitement de fond. Sa barre s'affiche dans les sessions Claude Code ouvertes sur le même dossier, et disparaît une fois le total atteint.
+The `progress` command declares a background job. Its bar appears in the Claude Code sessions opened in the same folder, and disappears once the total is reached.
 
-Sous Windows, lancez ces commandes dans Git Bash.
+**Linux and macOS**
 
 ```bash
 P="$HOME/.claude/progress/bin/progress"
 bash "$P" start images 89 --label "Build images" --glob 'out/*.png'
 ```
 
-L'avancement vient d'un journal (`--log`, avec ou sans `--pattern`), de fichiers produits (`--glob`) ou d'appels à `progress tick`. Lancez `bash "$P"` sans argument pour l'aide complète.
+**Windows** (PowerShell)
 
-Avec `--with-claude-instructions`, l'installeur copie [`PROGRESS.md`](src/PROGRESS.md) dans `~/.claude` et l'importe dans votre `CLAUDE.md` global : Claude déclare alors ses traitements longs sans qu'on le lui demande. Cette option ajoute ces instructions au contexte de toutes vos sessions.
+```powershell
+$P = "$HOME/.claude/progress/bin/progress.ps1"
+powershell -ExecutionPolicy Bypass -File $P start images 89 --label "Build images" --glob 'out/*.png'
+```
 
-## Désinstallation
+Progress is read from a log file (`--log`, with or without `--pattern`), from the files produced (`--glob`), or from calls to `progress tick`. Run the command without arguments for the full help, in French.
 
-Depuis le dossier du projet :
+With the `--with-claude-instructions` option (`-WithClaudeInstructions` on Windows), the installer copies a `PROGRESS.md` file to `~/.claude` and imports it in your global `CLAUDE.md`, so that Claude declares its long-running jobs without being asked. This adds [these instructions](src/PROGRESS.md), written in French, to the context of all your sessions.
 
-**Linux et macOS**
+## Uninstalling
+
+From the project folder:
+
+**Linux and macOS**
 
 ```bash
 ./install.sh --uninstall
@@ -99,11 +107,11 @@ Depuis le dossier du projet :
 powershell -ExecutionPolicy Bypass -File install.ps1 -Uninstall
 ```
 
-La status line précédente est restaurée s'il y en avait une. Les fichiers installés, les barres de progression en cours et l'import `@PROGRESS.md` sont supprimés ; vos autres réglages sont conservés. `jq` reste installé.
+Your previous status line is restored if you had one. The installed files, the current progress bars and the `@PROGRESS.md` import are removed. Your other settings are kept, and so is `jq`.
 
-## Accès réseau et identifiants
+## Network access and credentials
 
-Claude Code ne transmet pas le quota Fable à la status line. Le script lit donc votre jeton OAuth Claude Code (`~/.claude/.credentials.json`, ou le trousseau sous macOS) et interroge `https://api.anthropic.com/api/oauth/usage` au plus une fois par minute. Le jeton n'est envoyé qu'à Anthropic. Cette API n'est pas documentée et peut changer ; dans ce cas, seul l'élément `Fable` disparaît.
+Claude Code does not pass the Fable quota to the status line. The script therefore reads your Claude Code OAuth token (`~/.claude/.credentials.json`, or the keychain on macOS) and queries `https://api.anthropic.com/api/oauth/usage` at most once a minute. The token is sent only to Anthropic. This API is undocumented and may change; if it does, only the `Fable` item disappears.
 
 ## Tests
 
@@ -111,8 +119,12 @@ Claude Code ne transmet pas le quota Fable à la status line. Le script lit donc
 bash tests/test.sh
 ```
 
-Les tests travaillent dans un dossier temporaire, sans toucher à `~/.claude`. GitHub Actions les lance sous Linux, macOS (bash 3.2) et Windows.
+```powershell
+powershell -ExecutionPolicy Bypass -File tests/test.ps1
+```
 
-## Licence
+The tests run in a temporary folder and do not touch `~/.claude`. GitHub Actions runs them on Linux, macOS (bash 3.2) and Windows.
+
+## License
 
 [MIT](LICENSE)
