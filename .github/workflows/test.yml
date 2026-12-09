@@ -1,0 +1,26 @@
+name: Tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      # macOS : /bin/bash est le bash 3.2 du système, pas celui de Homebrew.
+      - name: Tests
+        shell: bash
+        run: BASH_BIN=$([ "$RUNNER_OS" = macOS ] && echo /bin/bash || echo bash) bash tests/test.sh
+      - name: install.ps1 (Windows PowerShell 5.1)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $env:CLAUDE_CONFIG_DIR = "$env:RUNNER_TEMP\claude"
+          ./install.ps1
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          if (-not (Test-Path "$env:CLAUDE_CONFIG_DIR\statusline.sh")) { exit 1 }
+          ./install.ps1 -Uninstall

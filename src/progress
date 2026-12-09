@@ -1,0 +1,145 @@
+#!/bin/bash
+# progress : barre de progression des traitements de fond, affichée par la status line de Claude Code
+# (toutes les sessions locales). Un traitement = un fichier ~/.claude/progress/jobs/<id>.job.
+#
+#   progress start <id> <total> [--label TEXTE] [--log FICHIER [--pattern REGEX]] [--glob MOTIF]
+#       Déclare un traitement de <total> éléments, rattaché au dossier courant (le projet de la session).
+#       L'avancement est calculé à chaque affichage, depuis la première source donnée :
+#         --log F            dernier « [k/N] » écrit dans le journal F (k = fait) ;
+#         --log F --pattern R  nombre de lignes du journal F qui contiennent l'expression R ;
+#         --glob M           nombre de fichiers qui correspondent au motif M (ex. 'out/*.ogg') ;
+#         sinon              la valeur donnée par « progress set » / « progress tick ».
+#   progress set <id> <fait>      avancement absolu
+#   progress tick <id> [n]        avancement +n (défaut 1)
+#   progress done <id>            terminé (la barre disparaît aussitôt)
+#   progress rm <id>              retire le traitement
+#   progress list                 traitements connus
+#   progress render [dossier]     segment de status line des traitements de ce dossier (usage interne)
+#
+# Temps restant : débit observé sur les 10 dernières minutes (historique <id>.hist).
+DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/progress/jobs"
+[ -d "$DIR" ] || mkdir -p "$DIR"
+
+norm() {  # chemin comparable : d:/data/x quelle que soit l'écriture (D:\Data\x, /d/Data/x)
+  local p=$1
+  [[ $p =~ ^/([a-zA-Z])(/.*)?$ ]] && p="${BASH_REMATCH[1]}:${BASH_REMATCH[2]}"  # /d/x → d:/x
+  p=${p//\\//}; p=${p%/}
+  if [ "${BASH_VERSINFO[0]}" -ge 4 ]; then printf '%s' "${p,,}"
+  else printf '%s' "$p" | tr '[:upper:]' '[:lower:]'; fi  # bash 3.2 (macOS)
+}
+
+job_get() {  # bash pur, sans sous-processus : la status line doit rester rapide
+  local line
+  while IFS= read -r line || [ -n "$line" ]; do
+    [[ $line == "$2="* ]] && { printf '%s' "${line#*=}"; return; }
+  done < "$DIR/$1.job" 2>/dev/null
+}
+job_put() {  # job_put <id> <clé> <valeur>
+  local f="$DIR/$1.job"
+  grep -v "^$2=" "$f" > "$f.tmp" 2>/dev/null
+  printf '%s=%s\n' "$2" "$3" >> "$f.tmp"
+  mv "$f.tmp" "$f"
+}
+
+current() {  # avancement actuel d'un traitement
+  local id=$1 log pattern glob n
+  log=$(job_get "$id" log); pattern=$(job_get "$id" pattern); glob=$(job_get "$id" glob)
+  if [ -n "$log" ]; then
+    [ -f "$log" ] || { echo 0; return; }
+    if [ -n "$pattern" ]; then grep -a -c -E "$pattern" "$log"
+    else
+      n=$(grep -a -o '\[[0-9][0-9]*/[0-9][0-9]*\]' "$log" | tail -1)
+      n=${n#[}; n=${n%%/*}
+      echo "${n:-0}"
+    fi
+  elif [ -n "$glob" ]; then
+    n=$(compgen -G "$glob" | wc -l)
+    echo $((n))  # wc de macOS : espaces en tête
+  else
+    job_get "$id" done
+  fi
+}
+
+render() {
+  local here now out="" f id cwd total label k last age hist first t0 k0 width=20 fill bar i pct eta left h m
+  here=$(norm "${1:-$PWD}"); now=${EPOCHSECONDS:-$(date +%s)}
+  for f in "$DIR"/*.job; do
+    [ -f "$f" ] || continue
+    id=${f##*/}; id=${id%.job}
+    cwd=$(job_get "$id" cwd)
+    [ "$(norm "$cwd")" = "$here" ] || continue
+    total=$(job_get "$id" total); label=$(job_get "$id" label)
+    k=$(current "$id"); k=${k:-0}
+    [ "$total" -gt 0 ] 2>/dev/null || continue
+    [ "$k" -gt "$total" ] && k=$total
+    # Terminé (100 %) : retiré tout de suite, la barre ne reste pas affichée
+    if [ "$k" -ge "$total" ] || [ "$(job_get "$id" status)" = done ]; then
+      rm -f "$f" "$DIR/$id.hist"; continue
+    fi
+
+    # Historique (instant, avancement) : une ligne à chaque progression, 10 dernières minutes gardées
+    hist="$DIR/$id.hist"
+    last=$(tail -1 "$hist" 2>/dev/null)
+    if [ "${last#* }" != "$k" ]; then echo "$now $k" >> "$hist"; last="$now $k"; fi
+    age=$(( now - ${last% *} ))  # secondes depuis la dernière progression
+    [ "$age" -gt 7200 ] && continue  # aucune progression depuis 2 h : abandonné
+    awk -v lim=$((now - 600)) '$1 >= lim' "$hist" > "$hist.tmp" && mv "$hist.tmp" "$hist"
+    [ -s "$hist" ] || echo "$last" > "$hist"
+
+    fill=$(( width * k / total )); bar=""
+    for ((i = 0; i < width; i++)); do
+      if [ "$i" -lt "$fill" ]; then bar+="█"; else bar+="░"; fi
+    done
+    pct=$(( 100 * k / total ))
+    if [ "$age" -gt 1800 ]; then
+      eta="⏸ sans progrès depuis $(( age / 60 )) min"
+    else
+      first=$(head -1 "$hist"); t0=${first% *}; k0=${first#* }
+      if [ "$k" -gt "$k0" ] && [ "$now" -gt "$t0" ]; then
+        left=$(( (total - k) * (now - t0) / (k - k0) ))
+        h=$((left / 3600)); m=$((left % 3600 / 60))
+        if [ "$h" -gt 0 ]; then eta=$(printf 'restant: %d h %02d min' "$h" "$m")
+        elif [ "$m" -gt 0 ]; then eta="restant: $m min"
+        else eta="restant: < 1 min"; fi
+      else
+        eta="restant: calcul…"
+      fi
+    fi
+    [ -n "$out" ] && out+=$'\n'  # un traitement par ligne
+    out+=$(printf '%s\033[32m%s\033[0m %s/%s \033[1m%s%%\033[0m \033[3;38;2;75;75;71m%s\033[0m' \
+      "${label:+$label }" "$bar" "$k" "$total" "$pct" "$eta")
+  done
+  printf '%s' "$out"
+}
+
+cmd=$1; shift
+case "$cmd" in
+  start)
+    id=$1 total=$2; shift 2
+    [ -n "$id" ] && [ "$total" -gt 0 ] 2>/dev/null || { echo "usage : progress start <id> <total> [options]" >&2; exit 1; }
+    rm -f "$DIR/$id.hist"
+    here=$PWD  # Windows : forme d:/x, celle que Claude Code donne à la status line (même pour /tmp)
+    if command -v cygpath >/dev/null 2>&1; then here=$(cygpath -m "$PWD"); fi
+    { printf 'total=%s\ncwd=%s\nstarted=%s\ndone=0\n' "$total" "$(norm "$here")" "$(date +%s)"; } > "$DIR/$id.job"
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --label) job_put "$id" label "$2"; shift 2 ;;
+        --log) job_put "$id" log "$(cd "$(dirname "$2")" 2>/dev/null && pwd)/$(basename "$2")"; shift 2 ;;
+        --pattern) job_put "$id" pattern "$2"; shift 2 ;;
+        --glob) [[ $2 == /* || $2 == ?:* ]] && g=$2 || g="$PWD/$2"; job_put "$id" glob "$g"; shift 2 ;;
+        *) echo "option inconnue : $1" >&2; exit 1 ;;
+      esac
+    done ;;
+  set) job_put "$1" done "$2" ;;
+  tick) job_put "$1" done $(( $(job_get "$1" done) + ${2:-1} )) ;;
+  done) job_put "$1" status done; job_put "$1" done "$(job_get "$1" total)" ;;
+  rm) rm -f "$DIR/$1.job" "$DIR/$1.hist" ;;
+  list)
+    for f in "$DIR"/*.job; do
+      [ -f "$f" ] || continue
+      id=$(basename "$f" .job)
+      printf '%-24s %s/%s  %s  %s\n' "$id" "$(current "$id")" "$(job_get "$id" total)" "$(job_get "$id" label)" "$(job_get "$id" cwd)"
+    done ;;
+  render) render "$1" ;;
+  *) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+esac
