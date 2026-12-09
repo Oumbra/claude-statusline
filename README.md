@@ -20,11 +20,20 @@ Build images ████████░░░░░░░░░░░░ 42/89 
 
 Les pourcentages sont verts, jaunes à partir de 70 %, rouges à partir de 90 %. Un élément sans donnée n'est pas affiché : sans le plugin Caveman, par exemple, son badge n'apparaît pas.
 
+## Prérequis
+
+| | Windows | Linux | macOS |
+| --- | --- | --- | --- |
+| [Claude Code](https://claude.com/claude-code) | requis | requis | requis |
+| `bash` | [Git pour Windows](https://git-scm.com/download/win) : `winget install --id Git.Git` | déjà présent en général | déjà présent (3.2 suffit) |
+| [`jq`](https://jqlang.org/) | `winget install jqlang.jq` | `sudo apt install jq`, `sudo dnf install jq`… | `brew install jq` |
+| `curl` (quota Fable seulement) | fourni avec Git | déjà présent en général | déjà présent |
+
+Si `jq` est absent, l'installeur propose de l'installer avec le gestionnaire de paquets de votre système.
+
 ## Installation
 
-Prérequis : `bash` et [`jq`](https://jqlang.org/). L'installeur propose d'installer `jq` s'il est absent. `curl` sert seulement au quota Fable.
-
-Récupérez le projet :
+Récupérez le projet, sur tous les systèmes :
 
 ```bash
 git clone https://github.com/Oumbra/claude-statusline.git
@@ -37,23 +46,33 @@ cd claude-statusline
 ./install.sh
 ```
 
-**Windows** ([Git pour Windows](https://git-scm.com/download/win) est requis)
+**Windows** (PowerShell)
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File install.ps1
 ```
 
+Sous WSL, suivez la procédure Linux : elle installe la status line pour le Claude Code de WSL, pas pour celui de Windows.
+
 | `install.sh` | `install.ps1` | Effet |
 | --- | --- | --- |
-| `--with-claude-instructions` | `-WithClaudeInstructions` | Claude déclare lui-même ses traitements longs (voir ci-dessous) |
+| `--with-claude-instructions` | `-WithClaudeInstructions` | Claude déclare lui-même ses traitements longs (voir [Barres de progression](#barres-de-progression)) |
 | `--yes` | `-Yes` | installe `jq` sans demander |
-| `--uninstall` | `-Uninstall` | désinstalle et restaure la configuration précédente |
+| `--uninstall` | `-Uninstall` | désinstalle (voir [Désinstallation](#désinstallation)) |
 
-L'installeur copie les fichiers dans `~/.claude` (ou `$CLAUDE_CONFIG_DIR`) et ne modifie que la clé `statusLine` de `settings.json`. La configuration précédente est sauvegardée dans `~/.claude/claude-statusline-backup`. Pour mettre à jour : `git pull`, puis relancez l'installeur.
+L'installeur copie les fichiers dans `~/.claude` (ou `$CLAUDE_CONFIG_DIR`) et ne modifie que la clé `statusLine` de `settings.json`. La configuration précédente est sauvegardée dans `~/.claude/claude-statusline-backup`.
+
+## Utilisation
+
+Il n'y a rien à lancer : la status line s'affiche en bas de Claude Code et se met à jour toutes les 2 secondes. Si elle n'apparaît pas, relancez Claude Code.
+
+Pour la mettre à jour, lancez `git pull` dans le dossier du projet, puis relancez l'installeur.
 
 ## Barres de progression
 
 La commande `progress` déclare un traitement de fond. Sa barre s'affiche dans les sessions Claude Code ouvertes sur le même dossier, et disparaît une fois le total atteint.
+
+Sous Windows, lancez ces commandes dans Git Bash.
 
 ```bash
 P="$HOME/.claude/progress/bin/progress"
@@ -63,6 +82,24 @@ bash "$P" start images 89 --label "Build images" --glob 'out/*.png'
 L'avancement vient d'un journal (`--log`, avec ou sans `--pattern`), de fichiers produits (`--glob`) ou d'appels à `progress tick`. Lancez `bash "$P"` sans argument pour l'aide complète.
 
 Avec `--with-claude-instructions`, l'installeur copie [`PROGRESS.md`](src/PROGRESS.md) dans `~/.claude` et l'importe dans votre `CLAUDE.md` global : Claude déclare alors ses traitements longs sans qu'on le lui demande. Cette option ajoute ces instructions au contexte de toutes vos sessions.
+
+## Désinstallation
+
+Depuis le dossier du projet :
+
+**Linux et macOS**
+
+```bash
+./install.sh --uninstall
+```
+
+**Windows** (PowerShell)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File install.ps1 -Uninstall
+```
+
+La status line précédente est restaurée s'il y en avait une. Les fichiers installés, les barres de progression en cours et l'import `@PROGRESS.md` sont supprimés ; vos autres réglages sont conservés. `jq` reste installé.
 
 ## Accès réseau et identifiants
 
