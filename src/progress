@@ -92,17 +92,17 @@ render() {
     done
     pct=$(( 100 * k / total ))
     if [ "$age" -gt 1800 ]; then
-      eta="⏸ sans progrès depuis $(( age / 60 )) min"
+      eta="⏸ no progress for $(( age / 60 )) min"
     else
       first=$(head -1 "$hist"); t0=${first% *}; k0=${first#* }
       if [ "$k" -gt "$k0" ] && [ "$now" -gt "$t0" ]; then
         left=$(( (total - k) * (now - t0) / (k - k0) ))
         h=$((left / 3600)); m=$((left % 3600 / 60))
-        if [ "$h" -gt 0 ]; then eta=$(printf 'restant: %d h %02d min' "$h" "$m")
-        elif [ "$m" -gt 0 ]; then eta="restant: $m min"
-        else eta="restant: < 1 min"; fi
+        if [ "$h" -gt 0 ]; then eta=$(printf 'remaining: %d h %02d min' "$h" "$m")
+        elif [ "$m" -gt 0 ]; then eta="remaining: $m min"
+        else eta="remaining: < 1 min"; fi
       else
-        eta="restant: calcul…"
+        eta="remaining: calculating…"
       fi
     fi
     [ -n "$out" ] && out+=$'\n'  # un traitement par ligne

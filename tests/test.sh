@@ -56,19 +56,19 @@ progress() { (cd "$project" && "$BASH_BIN" "$CFG/progress/bin/progress" "$@"); }
 bars() { progress render "$dir" | plain; }
 bar5='██████████░░░░░░░░░░'
 progress start t 10 --label Test; progress tick t 5
-ok "progress tick" "$(render)" "$main"$'\n'"Test $bar5 5/10 50% restant: calcul…"
+ok "progress tick" "$(render)" "$main"$'\n'"Test $bar5 5/10 50% remaining: calculating…"
 progress rm t
 echo '[1/4] a [2/4] b' > "$project/j.log"
 progress start t 4 --log j.log
-ok "progress --log" "$(bars)" "$bar5 2/4 50% restant: calcul…"
+ok "progress --log" "$(bars)" "$bar5 2/4 50% remaining: calculating…"
 progress start t 2 --log j.log --pattern 'b$'
-ok "progress --pattern" "$(bars)" "$bar5 1/2 50% restant: calcul…"
+ok "progress --pattern" "$(bars)" "$bar5 1/2 50% remaining: calculating…"
 touch "$project/1.ogg"
 progress start t 2 --glob '*.ogg'
-ok "progress --glob" "$(bars)" "$bar5 1/2 50% restant: calcul…"
+ok "progress --glob" "$(bars)" "$bar5 1/2 50% remaining: calculating…"
 bars >/dev/null
 echo "$(($(date +%s) - 300)) 0" > "$CFG/progress/jobs/t.hist"
-ok "temps restant" "$(bars)" "$bar5 1/2 50% restant: 5 min"
+ok "temps restant" "$(bars)" "$bar5 1/2 50% remaining: 5 min"
 progress done t
 ok "progress terminé" "$(bars)$(ls "$CFG/progress/jobs")" ""
 

@@ -93,14 +93,14 @@ function Get-Bar([string]$id, [string]$here, [long]$now) {
     }
 
     if ($age -gt 1800) {
-        $eta = "⏸ sans progrès depuis $([math]::Floor($age / 60)) min"
+        $eta = "⏸ no progress for $([math]::Floor($age / 60)) min"
     } else {
         $first = $lines[0].Split(' '); $t0 = [long]$first[0]; $k0 = [long]$first[1]
         if ($k -gt $k0 -and $now -gt $t0) {
             $left = [math]::Floor(($total - $k) * ($now - $t0) / ($k - $k0))
             $h = [math]::Floor($left / 3600); $m = [math]::Floor($left % 3600 / 60)
-            $eta = if ($h -gt 0) { 'restant: {0} h {1:00} min' -f $h, $m } elseif ($m -gt 0) { "restant: $m min" } else { 'restant: < 1 min' }
-        } else { $eta = 'restant: calcul…' }
+            $eta = if ($h -gt 0) { 'remaining: {0} h {1:00} min' -f $h, $m } elseif ($m -gt 0) { "remaining: $m min" } else { 'remaining: < 1 min' }
+        } else { $eta = 'remaining: calculating…' }
     }
     $fill = [int][math]::Floor($width * $k / $total)
     $bar = ('█' * $fill) + ('░' * ($width - $fill))

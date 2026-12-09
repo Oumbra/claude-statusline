@@ -17,7 +17,7 @@ A status line for [Claude Code](https://claude.com/claude-code) on Windows, Linu
 
 Percentages are green, then yellow from 70% and red from 90%. Exact shades depend on your terminal theme. Items without data are hidden: without the Caveman plugin, for example, its badge does not appear.
 
-The progress bar texts and the script messages are in French (`restant` means "remaining").
+The status line is in English. The installer messages and the `progress` command help are in French.
 
 ## Requirements
 

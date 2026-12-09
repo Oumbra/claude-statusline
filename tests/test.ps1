@@ -77,18 +77,18 @@ try {
     $half = '██████████░░░░░░░░░░'
     Push-Location -LiteralPath $project
     Invoke-Progress start t 10 --label 'Test é'; Invoke-Progress tick t 4; Invoke-Progress tick t
-    Assert-Equal 'progress tick' ((Invoke-StatusLine $json) -split "`n")[1] "Test é $half 5/10 50% restant: calcul…"
+    Assert-Equal 'progress tick' ((Invoke-StatusLine $json) -split "`n")[1] "Test é $half 5/10 50% remaining: calculating…"
     Invoke-Progress rm t
     Write-File "$project\j.log" "[1/4] a [2/4] b`n"
     Invoke-Progress start t 4 --log j.log
-    Assert-Equal 'progress --log' (Get-Bars) "$half 2/4 50% restant: calcul…"
+    Assert-Equal 'progress --log' (Get-Bars) "$half 2/4 50% remaining: calculating…"
     Invoke-Progress start t 2 --log j.log --pattern 'b$'
-    Assert-Equal 'progress --pattern' (Get-Bars) "$half 1/2 50% restant: calcul…"
+    Assert-Equal 'progress --pattern' (Get-Bars) "$half 1/2 50% remaining: calculating…"
     Write-File "$project\1.ogg" ''
     Invoke-Progress start t 2 --glob '*.ogg'
-    Assert-Equal 'progress --glob' (Get-Bars) "$half 1/2 50% restant: calcul…"
+    Assert-Equal 'progress --glob' (Get-Bars) "$half 1/2 50% remaining: calculating…"
     Write-File "$cfg\progress\jobs\t.hist" "$([DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - 300) 0`n"
-    Assert-Equal 'temps restant' (Get-Bars) "$half 1/2 50% restant: 5 min"
+    Assert-Equal 'temps restant' (Get-Bars) "$half 1/2 50% remaining: 5 min"
     Invoke-Progress done t
     Assert-Equal 'progress terminé' "$(Get-Bars)$(Get-ChildItem "$cfg\progress\jobs")" ''
     Pop-Location
