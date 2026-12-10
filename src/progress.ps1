@@ -105,7 +105,7 @@ function Get-Bar([string]$id, [string]$here, [long]$now) {
     $fill = [int][math]::Floor($width * $k / $total)
     $bar = ('█' * $fill) + ('░' * ($width - $fill))
     $label = if ($job.label) { "$($job.label) " } else { '' }
-    "$label$esc[32m$bar$esc[0m $k/$total $esc[1m$([math]::Floor(100 * $k / $total))%$esc[0m $esc[3;38;2;75;75;71m$eta$esc[0m"
+    "$label$esc[38;2;19;161;14m$bar$esc[0m $k/$total $esc[1m$([math]::Floor(100 * $k / $total))%$esc[0m $esc[3;38;2;75;75;71m$eta$esc[0m"
 }
 
 $command, $id, $value = $args[0], $args[1], $args[2]

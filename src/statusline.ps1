@@ -54,10 +54,15 @@ try {
     $usage = [IO.File]::ReadAllText($cache) | ConvertFrom-Json
 } catch { Write-Verbose "$_" }
 
+# Couleurs RGB fixes (palette Campbell de Windows Terminal) : les codes ANSI de base (31, 32…)
+# changeraient de teinte selon le thème du terminal.
+$magenta = '38;2;136;23;152'; $cyan = '38;2;97;214;214'; $green = '38;2;19;161;14'; $yellow = '38;2;193;156;0'
+$red = '38;2;231;72;86'; $orange = '38;2;215;135;0'; $gray = '38;2;75;75;71'
+
 # « libellé N% » coloré vert / jaune ≥ 70 / rouge ≥ 90.
 function Format-Percent([string]$label, $value) {
     $p = [math]::Truncate([double]$value)
-    $color = if ($p -ge 90) { '1;31' } elseif ($p -ge 70) { '33' } else { '32' }
+    $color = if ($p -ge 90) { $red } elseif ($p -ge 70) { $yellow } else { $green }
     "$label $esc[${color}m$p%$esc[0m"
 }
 
@@ -67,7 +72,7 @@ function Format-Remaining($epoch) {
     if ($left -le 0) { return }
     $h = [math]::Floor($left / 3600); $m = [math]::Floor($left % 3600 / 60)
     $text = if ($h -gt 0) { '{0} h {1:00} min' -f $h, $m } else { "$m min" }
-    "$esc[3;38;2;75;75;71m$text$esc[0m"
+    "$esc[3;${gray}m$text$esc[0m"
 }
 
 # Remonte jusqu'au .git et lit HEAD, sans appeler git. « .git » est un fichier dans un worktree ou
@@ -94,13 +99,13 @@ $parts = @()
 $dir = if ($data.workspace.current_dir) { $data.workspace.current_dir } else { $data.cwd }
 if ($dir) {
     try { $branch = Get-GitBranch $dir } catch { $branch = $null }
-    if ($branch) { $parts += "$esc[35m$branch$esc[0m" }
+    if ($branch) { $parts += "$esc[${magenta}m$branch$esc[0m" }
 }
 
 $model = $data.model.display_name
 if ($model) {
     if ($data.effort.level) { $model += " ($($data.effort.level))" }
-    $parts += "$esc[1;36m$model$esc[0m"
+    $parts += "$esc[${cyan}m$model$esc[0m"
 }
 
 if ($null -ne $data.context_window.used_percentage) { $parts += Format-Percent 'Context:' $data.context_window.used_percentage }
@@ -137,7 +142,7 @@ try {
     if ([IO.File]::Exists($flag) -and -not ([IO.File]::GetAttributes($flag) -band [IO.FileAttributes]::ReparsePoint)) {
         $mode = ([IO.File]::ReadAllText($flag) -split '\r?\n')[0].ToLowerInvariant() -replace '[^a-z0-9-]', ''
         if ($mode -in 'lite', 'full', 'ultra', 'wenyan-lite', 'wenyan', 'wenyan-full', 'wenyan-ultra', 'commit', 'review', 'compress') {
-            $parts += "$esc[38;5;172mCaveman: $($mode.Substring(0, 1).ToUpperInvariant())$($mode.Substring(1))$esc[0m"
+            $parts += "$esc[${orange}mCaveman: $($mode.Substring(0, 1).ToUpperInvariant())$($mode.Substring(1))$esc[0m"
         }
     }
 } catch { Write-Verbose "$_" }

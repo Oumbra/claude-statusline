@@ -46,6 +46,11 @@ command=$(setting .statusLine.command)
 render() { printf '%s' "$input" | "$BASH_BIN" -c "${command/#bash /\"\$BASH\" }" 2>&1 | plain; }
 main='feat/x · Opus (high) · Context: 12% · Session: 75% - 2 h 13 min · Week: 3% · Fable: 95% · Caveman: Full'
 ok "ligne principale" "$(render)" "$main"
+codes=$(printf '%s' "$input" | env -u TERM_PROGRAM "$BASH_BIN" "$CFG/statusline.sh" | grep -o '\[[0-9;]*m' | tr -d '[m' | grep -v '^0$' | tr '\n' ' ')
+ok "couleurs" "$codes" "38;2;136;23;152 38;2;97;214;214 38;2;19;161;14 38;2;193;156;0 3;38;2;75;75;71 38;2;19;161;14 38;2;231;72;86 38;2;215;135;0 "
+level() { printf '{"context_window":{"used_percentage":%s}}' "$1" | env -u TERM_PROGRAM "$BASH_BIN" "$CFG/statusline.sh" | grep -o '\[[0-9;]*m' | head -1; }
+ok "seuils de couleur" "$(for n in 0 69 70 89 90 100; do level $n; done | tr '\n' ' ')" \
+  "[38;2;19;161;14m [38;2;19;161;14m [38;2;193;156;0m [38;2;193;156;0m [38;2;231;72;86m [38;2;231;72;86m "
 ok "entrée vide" "$(printf '{}' | "$BASH_BIN" "$CFG/statusline.sh" 2>&1 | plain)" "Fable: 95% · Caveman: Full"
 echo '{"limits":[{"kind":"weekly_scoped","percent":0,"scope":{"model":"Fable"}}]}' > "$CFG/cache/usage.json"
 ok "Fable masqué à 0 %" "$(printf '{}' | "$BASH_BIN" "$CFG/statusline.sh" 2>&1 | plain)" "Caveman: Full"

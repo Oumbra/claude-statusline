@@ -62,7 +62,7 @@ try {
     $raw = Invoke-Raw $json
     Assert-Equal 'ligne principale' ($raw -replace $ansi, '') $main
     $codes = ([regex]::Matches($raw, '\[([0-9;]*)m') | ForEach-Object { $_.Groups[1].Value } | Where-Object { $_ -ne '0' }) -join ' '
-    Assert-Equal 'couleurs' $codes '35 1;36 32 33 3;38;2;75;75;71 32 1;31 38;5;172'
+    Assert-Equal 'couleurs' $codes '38;2;136;23;152 38;2;97;214;214 38;2;19;161;14 38;2;193;156;0 3;38;2;75;75;71 38;2;19;161;14 38;2;231;72;86 38;2;215;135;0'
     Assert-Equal 'entrée vide' (Invoke-StatusLine '{}') 'Fable: 95% · Caveman: Full'
     Write-File "$tmp\arbre\.git" "gitdir: ../Projet é/.git/worktrees/w`n"
     Write-File "$project\.git\worktrees\w\HEAD" "ref: refs/heads/w`n"

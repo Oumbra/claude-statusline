@@ -15,7 +15,7 @@ A status line for [Claude Code](https://claude.com/claude-code) on Windows, Linu
 | `Caveman` | mode of the Caveman plugin |
 | next line | one bar per background job declared with `progress` |
 
-Percentages are green, then yellow from 70% and red from 90%. Exact shades depend on your terminal theme. Items without data are hidden: without the Caveman plugin, for example, its badge does not appear.
+Percentages are green, then yellow from 70% and red from 90%. Colors are fixed RGB values, so they look the same whatever your terminal theme. The macOS Terminal app falls back to the closest 256-color shades unless it reports truecolor support. Items without data are hidden: without the Caveman plugin, for example, its badge does not appear.
 
 The status line is in English. The installer messages and the `progress` command help are in French.
 

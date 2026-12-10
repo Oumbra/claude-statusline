@@ -61,6 +61,8 @@ current() {  # avancement actuel d'un traitement
 }
 
 render() {
+  local green='38;2;19;161;14' gray='38;2;75;75;71'  # mêmes couleurs fixes que statusline.sh
+  if [ "${TERM_PROGRAM:-}" = Apple_Terminal ] && [ "${COLORTERM:-}" != truecolor ]; then green='38;5;34' gray='38;5;238'; fi
   local here now out="" f id cwd total label k last age hist first t0 k0 width=20 fill bar i pct eta left h m
   here=$(norm "${1:-$PWD}"); now=${EPOCHSECONDS:-$(date +%s)}
   for f in "$DIR"/*.job; do
@@ -106,8 +108,8 @@ render() {
       fi
     fi
     [ -n "$out" ] && out+=$'\n'  # un traitement par ligne
-    out+=$(printf '%s\033[32m%s\033[0m %s/%s \033[1m%s%%\033[0m \033[3;38;2;75;75;71m%s\033[0m' \
-      "${label:+$label }" "$bar" "$k" "$total" "$pct" "$eta")
+    out+=$(printf '%s\033[%sm%s\033[0m %s/%s \033[1m%s%%\033[0m \033[3;%sm%s\033[0m' \
+      "${label:+$label }" "$green" "$bar" "$k" "$total" "$pct" "$gray" "$eta")
   done
   printf '%s' "$out"
 }

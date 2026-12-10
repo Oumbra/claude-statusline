@@ -54,13 +54,22 @@ for v in model dir ctx five_h five_h_reset week session_id fable effort; do  # j
   printf -v "$v" '%s' "${!v%$'\r'}"
 done
 
+# Couleurs RGB fixes (palette Campbell de Windows Terminal) : les codes ANSI de base (31, 32…)
+# changeraient de teinte selon le thème du terminal.
+magenta='38;2;136;23;152' cyan='38;2;97;214;214' green='38;2;19;161;14' yellow='38;2;193;156;0'
+red='38;2;231;72;86' orange='38;2;215;135;0' gray='38;2;75;75;71'
+# Terminal.app de macOS n'affiche pas toujours le RGB : teintes les plus proches parmi 256.
+if [ "${TERM_PROGRAM:-}" = Apple_Terminal ] && [ "${COLORTERM:-}" != truecolor ]; then
+  magenta='38;5;90' cyan='38;5;80' green='38;5;34' yellow='38;5;178' red='38;5;203' orange='38;5;172' gray='38;5;238'
+fi
+
 # pct <libellé> <valeur> : « libellé N% » coloré vert / jaune ≥ 70 / rouge ≥ 90.
 pct() {
   local label=$1 p=${2%.*} c
-  if   [ "$p" -ge 90 ]; then c='\033[1;31m'
-  elif [ "$p" -ge 70 ]; then c='\033[33m'
-  else                       c='\033[32m'; fi
-  printf "%s ${c}%s%%\033[0m" "$label" "$p"
+  if   [ "$p" -ge 90 ]; then c=$red
+  elif [ "$p" -ge 70 ]; then c=$yellow
+  else                       c=$green; fi
+  printf '%s \033[%sm%s%%\033[0m' "$label" "$c" "$p"
 }
 
 # reset_in <epoch> : durée restante au format français « 2 h 13 min » / « 45 min », en gris #4b4b47
@@ -69,8 +78,8 @@ reset_in() {
   local left=$(( ${1%.*} - now )) h m
   [ "$left" -le 0 ] && return
   h=$((left / 3600)); m=$((left % 3600 / 60))
-  if [ "$h" -gt 0 ]; then printf '\033[3;38;2;75;75;71m%d h %02d min\033[0m' "$h" "$m"
-  else                     printf '\033[3;38;2;75;75;71m%d min\033[0m' "$m"; fi
+  if [ "$h" -gt 0 ]; then printf '\033[3;%sm%d h %02d min\033[0m' "$gray" "$h" "$m"
+  else                     printf '\033[3;%sm%d min\033[0m' "$gray" "$m"; fi
 }
 
 # git_branch <dossier> : remonte jusqu'au .git et lit HEAD en bash pur ; git seulement pour les
@@ -95,10 +104,10 @@ git_branch() {
 parts=()
 if [ -n "$dir" ]; then
   branch=$(git_branch "$dir")
-  [ -n "$branch" ] && parts+=("$(printf '\033[35m%s\033[0m' "$branch")")
+  [ -n "$branch" ] && parts+=("$(printf '\033[%sm%s\033[0m' "$magenta" "$branch")")
 fi
 
-[ -n "$model" ] && parts+=("$(printf '\033[1;36m%s\033[0m' "$model${effort:+ ($effort)}")")
+[ -n "$model" ] && parts+=("$(printf '\033[%sm%s\033[0m' "$cyan" "$model${effort:+ ($effort)}")")
 
 [ -n "$ctx" ]    && parts+=("$(pct Context: "$ctx")")
 if [ -n "$five_h" ]; then
@@ -124,7 +133,7 @@ if [ -f "$flag" ] && [ ! -L "$flag" ]; then
     lite|full|ultra|wenyan-lite|wenyan|wenyan-full|wenyan-ultra|commit|review|compress)
       if [ "${BASH_VERSINFO[0]}" -ge 4 ]; then mode=${mode^}
       else mode=$(printf '%s' "${mode:0:1}" | tr '[:lower:]' '[:upper:]')${mode:1}; fi
-      parts+=("$(printf '\033[38;5;172mCaveman: %s\033[0m' "$mode")") ;;
+      parts+=("$(printf '\033[%smCaveman: %s\033[0m' "$orange" "$mode")") ;;
   esac
 fi
 
